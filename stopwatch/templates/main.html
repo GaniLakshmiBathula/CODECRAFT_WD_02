@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Stopwatch - CODE CRAFT</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Floating particles background */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            animation: float 8s infinite linear;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .stopwatch-container {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 25px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.2);
+            min-width: 450px;
+            max-width: 550px;
+            position: relative;
+            z-index: 1;
+            transform: scale(0.95);
+            animation: containerPulse 0.8s ease-out forwards;
+        }
+
+        @keyframes containerPulse {
+            0% {
+                transform: scale(0.95);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .title {
+            color: white;
+            font-size: 3em;
+            font-weight: 300;
+            margin-bottom: 10px;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            animation: titleGlow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes titleGlow {
+            0% { text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3), 0 0 20px rgba(255, 255, 255, 0.2); }
+            100% { text-shadow: 0 4px 8px rgba(0, 0, 0, 0.3), 0 0 30px rgba(255, 255, 255, 0.4); }
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1.2em;
+            margin-bottom: 40px;
+            font-weight: 400;
+            letter-spacing: 2px;
+            animation: subtitleSlide 1s ease-out 0.3s both;
+        }
+
+        @keyframes subtitleSlide {
+            0% {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+            100% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .time-display {
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 20px;
+            padding: 40px 20px;
+            margin-bottom: 30px;
+            box-shadow: inset 0 6px 12px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .time-display.running {
+            border-color: rgba(76, 175, 80, 0.5);
+            box-shadow: inset 0 6px 12px rgba(0, 0, 0, 0.3), 0 0 30px rgba(76, 175, 80, 0.3);
+            animation: runningPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes runningPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .time-display::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transform: rotate(-45deg);
+            transition: all 0.6s ease;
+            opacity: 0;
+        }
+
+        .time-display.running::before {
+            animation: shimmer 3s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+            0% {
+                transform: translateX(-100%) rotate(-45deg);
+                opacity: 0;
+            }
+            50% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateX(100%) rotate(-45deg);
+                opacity: 0;
+            }
+        }
+
+        .time {
+            font-size: 4.5em;
+            font-weight: 300;
+            color: #fff;
+            font-family: 'Courier New', monospace;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+            letter-spacing: 3px;
+            transition: all 0.3s ease;
+        }
+
+        .time.counting {
+            animation: timeScale 0.1s ease-in-out infinite alternate;
+        }
+
+        @keyframes timeScale {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.02); }
+        }
+
+        .milliseconds {
+            font-size: 0.6em;
+            opacity: 0.8;
+            color: #4CAF50;
+            animation: milliBlink 1s ease-in-out infinite;
+        }
+
+        @keyframes milliBlink {
+            0%, 50% { opacity: 0.8; }
+            51%, 100% { opacity: 0.4; }
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 18px 35px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+            min-width: 130px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transition: all 0.4s ease;
+            transform: translate(-50%, -50%);
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .start-btn {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+        }
+
+        .start-btn.resume {
+            background: linear-gradient(45deg, #2196F3, #1976D2);
+            animation: buttonPulse 1s ease-in-out infinite;
+        }
+
+        .pause-btn {
+            background: linear-gradient(45deg, #ff9800, #f57c00);
+            color: white;
+        }
+
+        .reset-btn {
+            background: linear-gradient(45deg, #f44336, #d32f2f);
+            color: white;
+        }
+
+        .lap-btn {
+            background: linear-gradient(45deg, #9c27b0, #7b1fa2);
+            color: white;
+        }
+
+        @keyframes buttonPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn:disabled::before {
+            display: none;
+        }
+
+        .laps-section {
+            margin-top: 30px;
+            animation: fadeInUp 0.6s ease-out 0.5s both;
+        }
+
+        @keyframes fadeInUp {
+            0% {
+                transform: translateY(30px);
+                opacity: 0;
+            }
+            100% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .laps-title {
+            color: white;
+            font-size: 1.6em;
+            margin-bottom: 20px;
+            font-weight: 300;
+            position: relative;
+        }
+
+        .laps-title::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(45deg, #4CAF50, #2196F3);
+            transition: all 0.3s ease;
+            transform: translateX(-50%);
+        }
+
+        .laps-title.active::after {
+            width: 80px;
+        }
+
+        .laps-container {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            max-height: 350px;
+            overflow-y: auto;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .lap-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            font-family: 'Courier New', monospace;
+            transform: translateX(-20px);
+            opacity: 0;
+            animation: slideInLap 0.5s ease-out forwards;
+            transition: all 0.3s ease;
+        }
+
+        .lap-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            transform: scale(1.02);
+        }
+
+        .lap-item:last-child {
+            border-bottom: none;
+        }
+
+        @keyframes slideInLap {
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .lap-number {
+            font-weight: bold;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 1.1em;
+        }
+
+        .lap-time {
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .fastest {
+            color: #4CAF50 !important;
+            animation: fastestGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes fastestGlow {
+            0%, 100% { text-shadow: 0 0 5px #4CAF50; }
+            50% { text-shadow: 0 0 15px #4CAF50, 0 0 25px #4CAF50; }
+        }
+
+        .slowest {
+            color: #f44336 !important;
+            animation: slowestGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes slowestGlow {
+            0%, 100% { text-shadow: 0 0 5px #f44336; }
+            50% { text-shadow: 0 0 15px #f44336, 0 0 25px #f44336; }
+        }
+
+        .empty-laps {
+            color: rgba(255, 255, 255, 0.6);
+            font-style: italic;
+            padding: 30px;
+            animation: emptyPulse 2s ease-in-out infinite;
+        }
+
+        @keyframes emptyPulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 0.8; }
+        }
+
+        /* Progress ring around time display */
+        .progress-ring {
+            position: absolute;
+            top: -5px;
+            left: -5px;
+            width: calc(100% + 10px);
+            height: calc(100% + 10px);
+            border-radius: 25px;
+            border: 3px solid transparent;
+            background: linear-gradient(45deg, #4CAF50, #2196F3, #9c27b0, #f44336) border-box;
+            -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: exclude;
+            opacity: 0;
+            animation: ringRotate 3s linear infinite;
+        }
+
+        .time-display.running .progress-ring {
+            opacity: 1;
+        }
+
+        @keyframes ringRotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Sound wave animation */
+        .sound-wave {
+            position: absolute;
+            top: 50%;
+            right: 20px;
+            transform: translateY(-50%);
+            display: flex;
+            gap: 3px;
+            opacity: 0;
+        }
+
+        .time-display.running .sound-wave {
+            opacity: 1;
+        }
+
+        .wave-bar {
+            width: 3px;
+            height: 20px;
+            background: #4CAF50;
+            border-radius: 2px;
+            animation: waveAnimation 1s ease-in-out infinite;
+        }
+
+        .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.3s; }
+
+        @keyframes waveAnimation {
+            0%, 100% { height: 10px; }
+            50% { height: 25px; }
+        }
+
+        @media (max-width: 600px) {
+            .stopwatch-container {
+                padding: 30px 20px;
+                min-width: auto;
+                width: 100%;
+                margin: 10px;
+            }
+
+            .time {
+                font-size: 3.5em;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: center;
+                gap: 12px;
+            }
+
+            .btn {
+                width: 100%;
+                max-width: 250px;
+                padding: 15px 30px;
+            }
+
+            .title {
+                font-size: 2.5em;
+            }
+        }
+
+        /* Custom scrollbar with animation */
+        .laps-container::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .laps-container::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+        }
+
+        .laps-container::-webkit-scrollbar-thumb {
+            background: linear-gradient(45deg, #4CAF50, #2196F3);
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .laps-container::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(45deg, #45a049, #1976D2);
+        }
+    </style>
+</head>
+<body>
+    <div class="particles" id="particles"></div>
+    
+    <div class="stopwatch-container">
+        <h1 class="title">Stopwatch</h1>
+        <p class="subtitle">CLOCK</p>
+        
+        <div class="time-display" id="timeDisplay">
+            <div class="progress-ring"></div>
+            <div class="sound-wave">
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+            </div>
+            <div class="time" id="timeText">
+                00:00:00<span class="milliseconds">.000</span>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn start-btn" id="startBtn">Start</button>
+            <button class="btn pause-btn" id="pauseBtn" disabled>Pause</button>
+            <button class="btn reset-btn" id="resetBtn">Reset</button>
+            <button class="btn lap-btn" id="lapBtn" disabled>Lap</button>
+        </div>
+
+        <div class="laps-section">
+            <h3 class="laps-title" id="lapsTitle">Lap Times</h3>
+            <div class="laps-container" id="lapsContainer">
+                <div class="empty-laps">No lap times recorded yet</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class DynamicStopwatch {
+            constructor() {
+                this.startTime = 0;
+                this.elapsedTime = 0;
+                this.timerInterval = null;
+                this.isRunning = false;
+                this.laps = [];
+                
+                this.timeDisplay = document.getElementById('timeDisplay');
+                this.timeText = document.getElementById('timeText');
+                this.startBtn = document.getElementById('startBtn');
+                this.pauseBtn = document.getElementById('pauseBtn');
+                this.resetBtn = document.getElementById('resetBtn');
+                this.lapBtn = document.getElementById('lapBtn');
+                this.lapsContainer = document.getElementById('lapsContainer');
+                this.lapsTitle = document.getElementById('lapsTitle');
+                
+                this.bindEvents();
+                this.createParticles();
+                this.addSoundEffects();
+            }
+
+            bindEvents() {
+                this.startBtn.addEventListener('click', () => this.start());
+                this.pauseBtn.addEventListener('click', () => this.pause());
+                this.resetBtn.addEventListener('click', () => this.reset());
+                this.lapBtn.addEventListener('click', () => this.addLap());
+                
+                // Add keyboard shortcuts
+                document.addEventListener('keydown', (e) => {
+                    if (e.code === 'Space') {
+                        e.preventDefault();
+                        if (this.isRunning) this.pause();
+                        else this.start();
+                    }
+                    if (e.code === 'KeyR') this.reset();
+                    if (e.code === 'KeyL' && this.isRunning) this.addLap();
+                });
+            }
+
+            createParticles() {
+                const particlesContainer = document.getElementById('particles');
+                
+                for (let i = 0; i < 50; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle';
+                    particle.style.left = Math.random() * 100 + '%';
+                    particle.style.animationDelay = Math.random() * 8 + 's';
+                    particle.style.animationDuration = (Math.random() * 3 + 5) + 's';
+                    particlesContainer.appendChild(particle);
+                }
+            }
+
+            addSoundEffects() {
+                // Create audio context for sound effects
+                this.audioContext = null;
+                try {
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    console.log('Audio context not supported');
+                }
+            }
+
+            playBeep(frequency = 800, duration = 100) {
+                if (!this.audioContext) return;
+                
+                const oscillator = this.audioContext.createOscillator();
+                const gainNode = this.audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(this.audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(frequency, this.audioContext.currentTime);
+                gainNode.gain.setValueAtTime(0.1, this.audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, this.audioContext.currentTime + duration / 1000);
+                
+                oscillator.start(this.audioContext.currentTime);
+                oscillator.stop(this.audioContext.currentTime + duration / 1000);
+            }
+
+            start() {
+                if (!this.isRunning) {
+                    this.startTime = Date.now() - this.elapsedTime;
+                    this.timerInterval = setInterval(() => this.updateDisplay(), 10);
+                    this.isRunning = true;
+                    
+                    // Visual effects
+                    this.timeDisplay.classList.add('running');
+                    this.timeText.classList.add('counting');
+                    
+                    // Button states
+                    this.startBtn.disabled = true;
+                    this.pauseBtn.disabled = false;
+                    this.lapBtn.disabled = false;
+                    
+                    if (this.elapsedTime === 0) {
+                        this.startBtn.textContent = 'Running';
+                        this.playBeep(600, 150);
+                    } else {
+                        this.startBtn.textContent = 'Running';
+                        this.startBtn.classList.add('resume');
+                        this.playBeep(800, 100);
+                    }
+                    
+                    // Add animation to container
+                    this.timeDisplay.style.transform = 'scale(1.05)';
+                    setTimeout(() => {
+                        this.timeDisplay.style.transform = 'scale(1)';
+                    }, 200);
+                }
+            }
+
+            pause() {
+                if (this.isRunning) {
+                    clearInterval(this.timerInterval);
+                    this.isRunning = false;
+                    
+                    // Remove visual effects
+                    this.timeDisplay.classList.remove('running');
+                    this.timeText.classList.remove('counting');
+                    
+                    // Button states
+                    this.startBtn.disabled = false;
+                    this.pauseBtn.disabled = true;
+                    this.lapBtn.disabled = true;
+                    this.startBtn.textContent = 'Resume';
+                    this.startBtn.classList.add('resume');
+                    
+                    this.playBeep(400, 200);
+                    
+                    // Pause animation
+                    this.timeDisplay.style.transform = 'scale(0.98)';
+                    setTimeout(() => {
+                        this.timeDisplay.style.transform = 'scale(1)';
+                    }, 200);
+                }
+            }
+
+            reset() {
+                clearInterval(this.timerInterval);
+                this.isRunning = false;
+                this.elapsedTime = 0;
+                this.startTime = 0;
+                this.laps = [];
+                
+                // Remove visual effects
+                this.timeDisplay.classList.remove('running');
+                this.timeText.classList.remove('counting');
+                
+                this.updateDisplay();
+                this.updateLapsDisplay();
+                
+                // Button states
+                this.startBtn.disabled = false;
+                this.pauseBtn.disabled = true;
+                this.lapBtn.disabled = true;
+                this.startBtn.textContent = 'Start';
+                this.startBtn.classList.remove('resume');
+                
+                this.playBeep(300, 300);
+                
+                // Reset animation
+                this.timeDisplay.style.transform = 'scale(1.1)';
+                setTimeout(() => {
+                    this.timeDisplay.style.transform = 'scale(1)';
+                }, 300);
+            }
+
+            addLap() {
+                if (this.isRunning) {
+                    const lapTime = this.elapsedTime;
+                    this.laps.push({
+                        number: this.laps.length + 1,
+                        time: lapTime,
+                        formattedTime: this.formatTime(lapTime)
+                    });
+                    this.updateLapsDisplay();
+                    this.playBeep(1000, 80);
+                    
+                    // Activate laps title animation
+                    this.lapsTitle.classList.add('active');
+                    
+                    // Button animation
+                    this.lapBtn.style.transform = 'scale(1.2)';
+                    setTimeout(() => {
+                        this.lapBtn.style.transform = 'scale(1)';
+                    }, 150);
+                }
+            }
+
+            updateDisplay() {
+                if (this.isRunning) {
+                    this.elapsedTime = Date.now() - this.startTime;
+                }
+                this.timeText.innerHTML = this.formatTimeWithMilliseconds(this.elapsedTime);
+                
+                // Dynamic color change based on elapsed time
+                const minutes = Math.floor(this.elapsedTime / 60000);
+                if (minutes >= 10) {
+                    this.timeText.style.color = '#ff6b6b';
+                } else if (minutes >= 5) {
+                    this.timeText.style.color = '#ffa726';
+                } else {
+                    this.timeText.style.color = '#ffffff';
+                }
+            }
+
+            formatTime(time) {
+                const totalSeconds = Math.floor(time / 1000);
+                const minutes = Math.floor(totalSeconds / 60);
+                const seconds = totalSeconds % 60;
+                const milliseconds = Math.floor((time % 1000));
+
+                return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${milliseconds.toString().padStart(3, '0')}`;
+            }
+
+            formatTimeWithMilliseconds(time) {
+                const totalSeconds = Math.floor(time / 1000);
+                const hours = Math.floor(totalSeconds / 3600);
+                const minutes = Math.floor((totalSeconds % 3600) / 60);
+                const seconds = totalSeconds % 60;
+                const milliseconds = Math.floor((time % 1000));
+
+                return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}<span class="milliseconds">.${milliseconds.toString().padStart(3, '0')}</span>`;
+            }
+
+            updateLapsDisplay() {
+                if (this.laps.length === 0) {
+                    this.lapsContainer.innerHTML = '<div class="empty-laps">No lap times recorded yet</div>';
+                    this.lapsTitle.classList.remove('active');
+                    return;
+                }
+
+                // Find fastest and slowest laps
+                let fastestTime = Math.min(...this.laps.map(lap => lap.time));
+                let slowestTime = Math.max(...this.laps.map(lap => lap.time));
+
+                const lapsHtml = this.laps
+                    .slice()
+                    .reverse()
+                    .map((lap, index) => {
+                        let className = '';
+                        if (this.laps.length > 1) {
+                            if (lap.time === fastestTime) className = 'fastest';
+                            else if (lap.time === slowestTime) className = 'slowest';
+                        }
+
+                        return `
+                            <div class="lap-item ${className}" style="animation-delay: ${index * 0.1}s">
+                                <span class="lap-number">Lap ${lap.number}</span>
+                                <span class="lap-time">${lap.formattedTime}</span>
+                            </div>
+                        `;
+                    })
+                    .join('');
+
+                this.lapsContainer.innerHTML = lapsHtml;
+            }
+        }
+
+        // Initialize the dynamic stopwatch when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            const stopwatch = new DynamicStopwatch();
+            
+            // Add tooltip for keyboard shortcuts
+            const tooltip = document.createElement('div');
+            tooltip.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                background: rgba(0, 0, 0, 0.8);
+                color: white;
+                padding: 10px 15px;
+                border-radius: 10px;
+                font-size: 0.9em;
+                opacity: 0.7;
+                z-index: 1000;
+            `;
+            tooltip.innerHTML = 'Press SPACE to start/pause, R to reset, L to lap';
+            document.body.appendChild(tooltip);
+        });
+    </script>
+</body>
+</html>
